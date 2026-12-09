@@ -17,16 +17,12 @@ use interoperability_tests_sv2::{
 };
 use stratum_apps::stratum_core::common_messages_sv2::Protocol;
 
-use crate::common::endpoint;
+use crate::common::{endpoint, mock_mining_server};
 
 #[tokio::test]
 async fn c_sc_8_reads_error_before_close() {
     let address = get_available_address();
-    let _server = MockServer::new(
-        address,
-        Some(ServerSetupConnection::new([(Protocol::MiningProtocol, 0)])),
-    )
-    .await;
+    let _server = mock_mining_server(address).await;
 
     let result = unsupported_version_rejected(endpoint(address, AppType::MiningServer)).await;
 

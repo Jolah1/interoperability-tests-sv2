@@ -4,23 +4,16 @@
 //! `extranonce_size` below the requested `min_extranonce_size` violates §5.3.4
 //! and must be reported as non-compliant by M-OEMCS-3.
 
-use integration_tests_sv2::{
-    mocks::{MockServer, ServerSetupConnection},
-    utils::get_available_address,
-};
-use interoperability_tests_sv2::{
-    app_type::AppType,
-    scenarios::{mining_server, ScenarioError},
-};
+use integration_tests_sv2::{mocks::MockServer, utils::get_available_address};
+use interoperability_tests_sv2::{app_type::AppType, scenarios::ScenarioError};
 use stratum_apps::stratum_core::{
-    common_messages_sv2::Protocol,
     mining_sv2::{
         OpenExtendedMiningChannelSuccessOwned, MESSAGE_TYPE_OPEN_EXTENDED_MINING_CHANNEL,
     },
     parsers_sv2::{AnyMessageOwned, MiningOwned},
 };
 
-use crate::common::endpoint;
+use crate::common::{endpoint, mining_scenario, mock_mining_server};
 
 #[tokio::test]
 async fn rejects_pool_that_caps_extranonce_size_at_thirty_one() {
@@ -34,18 +27,9 @@ async fn rejects_pool_that_caps_extranonce_size_at_six() {
 
 async fn assert_scenario_rejects_cap(cap: u16, expected_min: u16) {
     let addr = get_available_address();
-    let pool = MockServer::new(
-        addr,
-        Some(ServerSetupConnection::new([(Protocol::MiningProtocol, 0)])),
-    )
-    .await;
-
+    let pool = mock_mining_server(addr).await;
     let endpoint = endpoint(addr, AppType::MiningServer);
-
-    let (_, scenario) = mining_server()
-        .into_iter()
-        .find(|(id, _)| id.starts_with("M-OEMCS-3"))
-        .expect("M-OEMCS-3 is registered in the mining server suite");
+    let scenario = mining_scenario("M-OEMCS-3");
 
     let error: ScenarioError = tokio::select! {
         () = serve_capped_extranonce(&pool, cap) => {
