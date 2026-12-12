@@ -103,6 +103,69 @@ pub async fn extranonce_size_at_least_min(endpoint: Endpoint) -> ScenarioResult 
 }
 
 // ---------------------------------------------------------------------------
+// M-OEMCS-6 — `extranonce_size <= 32`
+// ---------------------------------------------------------------------------
+
+/// The largest `extranonce_size` a server may grant (§5.3.4, §5.3.5).
+const MAX_EXTRANONCE_SIZE: u16 = 32;
+
+/// `min_extranonce_size` values probed by M-OEMCS-6: the limit itself, one
+/// byte past it, and the largest `U16`, for a server that wraps or truncates
+/// the field instead of validating it.
+const EXTRANONCE_SIZE_LIMIT_PROBES: [u16; 3] =
+    [MAX_EXTRANONCE_SIZE, MAX_EXTRANONCE_SIZE + 1, u16::MAX];
+
+/// The endpoint MUST NOT grant an `extranonce_size` above 32 bytes (§5.3.4,
+/// §5.3.5). Each probe may be answered with a `.Success` within the limit or
+/// refused. A `.Success` granting fewer bytes than requested is M-OEMCS-3's
+/// failure mode, not this scenario's.
+///
+/// Covers: M-OEMCS-6
+pub async fn extranonce_size_at_most_32(endpoint: Endpoint) -> ScenarioResult {
+    let mut outcomes = Vec::with_capacity(EXTRANONCE_SIZE_LIMIT_PROBES.len());
+
+    for min_extranonce_size in EXTRANONCE_SIZE_LIMIT_PROBES {
+        let client = TestClient::connect(&endpoint).await?;
+
+        let open = OpenExtendedMiningChannelOwned {
+            request_id: REQUEST_ID,
+            user_identity: endpoint.user_identity.clone().try_into().unwrap(),
+            nominal_hash_rate: 1_000_000.0,
+            max_target: [0xff_u8; 32].into(),
+            min_extranonce_size,
+        };
+
+        // No answer means no channel was opened, so the limit was never
+        // checked. A missing answer is M-OEMC-2's failure mode.
+        let answer = client.open_extended_channel(open).await.map_err(|e| {
+            ScenarioError::not_exercised(format!(
+                "min_extranonce_size={min_extranonce_size}: extended channel was not opened: {e}"
+            ))
+        })?;
+
+        match answer {
+            Ok(m) if m.extranonce_size > MAX_EXTRANONCE_SIZE => {
+                return Err(format!(
+                    "min_extranonce_size={min_extranonce_size}: server granted extranonce_size={}, above the {MAX_EXTRANONCE_SIZE}-byte limit",
+                    m.extranonce_size
+                )
+                .into());
+            }
+            Ok(m) => outcomes.push(format!(
+                "min={min_extranonce_size} -> extranonce_size={}",
+                m.extranonce_size
+            )),
+            Err(e) => outcomes.push(format!(
+                "min={min_extranonce_size} -> error_code=\"{}\"",
+                e.error_code.as_str()
+            )),
+        };
+    }
+
+    Ok(Some(outcomes.join("; ")))
+}
+
+// ---------------------------------------------------------------------------
 // registry entries for this module
 // ---------------------------------------------------------------------------
 
@@ -113,6 +176,9 @@ pub fn entries() -> Vec<(&'static str, ScenarioFn)> {
         }),
         ("M-OEMCS-3 extranonce-size-at-least-min", |e| {
             Box::pin(extranonce_size_at_least_min(e))
+        }),
+        ("M-OEMCS-6 extranonce-size-at-most-32", |e| {
+            Box::pin(extranonce_size_at_most_32(e))
         }),
     ]
 }
