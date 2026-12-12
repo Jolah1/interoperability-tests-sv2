@@ -25,6 +25,7 @@ fn cli_reports_unresolved_target_and_exits_nonzero() {
         r#"
 [[site]]
 name = "Unresolved"
+authority_public_key = "9auqWEzQDVyd2oe1JVGFLMLHZtCo2FFqZwtKA5gd9xbuEu7PH72"
 mining_server_address = "unreachable-hostname.invalid:3333"
 "#,
     );
@@ -47,6 +48,7 @@ fn cli_shows_resolved_ip_for_hostname() {
         r#"
 [[site]]
 name = "Resolved"
+authority_public_key = "9auqWEzQDVyd2oe1JVGFLMLHZtCo2FFqZwtKA5gd9xbuEu7PH72"
 mining_server_address = "localhost:9"
 "#,
     );
@@ -64,6 +66,7 @@ fn cli_reports_no_resolved_targets() {
         r#"
 [[site]]
 name = "Unresolved"
+authority_public_key = "9auqWEzQDVyd2oe1JVGFLMLHZtCo2FFqZwtKA5gd9xbuEu7PH72"
 mining_server_address = "unreachable-hostname.invalid:3333"
 "#,
     );

@@ -8,7 +8,6 @@ use integration_tests_sv2::{
 };
 use interoperability_tests_sv2::{
     app_type::AppType,
-    endpoint::Endpoint,
     scenarios::{
         common::setup_connection::unsupported_protocol_rejected, ScenarioError, ScenarioResult,
     },
@@ -28,6 +27,8 @@ use stratum_apps::stratum_core::{
         NewTemplateOwned, SetNewPrevHashOwned, MESSAGE_TYPE_COINBASE_OUTPUT_CONSTRAINTS,
     },
 };
+
+use crate::common::endpoint;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Reply {
@@ -369,11 +370,7 @@ async fn run_as(app_type: AppType, accepted: Vec<AppType>, reply: Reply) -> Scen
     let server = Arc::new(MockServer::new(address, setup).await);
     let responder = tokio::spawn(respond(server.clone(), app_type, accepted, reply));
 
-    let endpoint = Endpoint {
-        addr: address,
-        app_type,
-        user_identity: "interoperability_tests_sv2".to_string(),
-    };
+    let endpoint = endpoint(address, app_type);
     let result = unsupported_protocol_rejected(endpoint).await;
     responder.abort();
     drop(server);

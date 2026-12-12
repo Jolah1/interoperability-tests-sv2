@@ -10,40 +10,48 @@
 
 [[site]]
 name = "Braiins Pool"
+authority_public_key = "9awtMD5KQgvRUh2yFbjVeT7b6hjipWcAsQHd6wEhgtDT9soosna"
 mining_server_address = "stratum.braiins.com:3333"
 user_identity = "${BRAIINS_USER_IDENTITY}"
 
 [[site]]
 name = "SRI Community Pool"
+authority_public_key = "9auqWEzQDVyd2oe1JVGFLMLHZtCo2FFqZwtKA5gd9xbuEu7PH72"
 mining_server_address = "75.119.150.111:3333"
 user_identity = "sri/solo/bc1qxyeh39c8n7fv0kq80qrdk7rccnvttmczj4spg5jzg2dq3sydwahs7ema5e"
 
 [[site]]
 name = "Blitzpool"
+authority_public_key = "9bCoFxTszKCuffyywH5uS5o6WcU4vsjTH2axxc7wE86y2HhvULU"
 mining_server_address = "blitzpool.yourdevice.ch:3333"
 user_identity = "bc1qxyeh39c8n7fv0kq80qrdk7rccnvttmczj4spg5jzg2dq3sydwahs7ema5e"
 
 [[site]]
 name = "CKPool"
+authority_public_key = "9anrRNhBh7869XtNnFcCuGBRZP51E635qGbu457J5kHdszhfRc3"
 mining_server_address = "stratum.ckpool.org:3336"
 user_identity = "bc1qxyeh39c8n7fv0kq80qrdk7rccnvttmczj4spg5jzg2dq3sydwahs7ema5e"
 
 [[site]]
 name = "NexusPool"
+authority_public_key = "9amd6GUzTaGXASESCa75c9Rx3vWYihRyLUAE3Vrmqwgm3T9jtxN"
 mining_server_address = "solo.nexuspool.io:3350"
 user_identity = "bc1qxyeh39c8n7fv0kq80qrdk7rccnvttmczj4spg5jzg2dq3sydwahs7ema5e"
 
 [[site]]
 name = "Public Pool"
+authority_public_key = "9c4zpyJ2ndm4e8sP2uNc1VNCGxYjqaxWS6wUCjk8zFj6njFquH6"
 mining_server_address = "public-pool.io:23330"
 user_identity = "bc1qxyeh39c8n7fv0kq80qrdk7rccnvttmczj4spg5jzg2dq3sydwahs7ema5e"
 
 [[site]]
 name = "PyBLØCK"
+authority_public_key = "9anZZb1uaJDqubvJhekPiNRHA2tuShcNaugDmFxtnTq54sDvTf5"
 mining_server_address = "pool.pyblock.xyz:5555"
 user_identity = "bc1qxyeh39c8n7fv0kq80qrdk7rccnvttmczj4spg5jzg2dq3sydwahs7ema5e.ci"
 
 [[site]]
 name = "DMND"
+authority_public_key = "9c44K6QVizyPWb9xfeqhckFRosxWwB3EfytGa4CfTdD526qb2QV"
 mining_server_address = "mining.dmnd.work:20000"
 user_identity = "${DMND_USER_IDENTITY}"

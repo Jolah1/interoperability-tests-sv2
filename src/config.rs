@@ -3,6 +3,7 @@
 use futures::future::join_all;
 use serde::{de, Deserialize, Deserializer};
 use std::{fmt, fs, net::SocketAddr, path::Path, str::FromStr, time::Duration};
+use stratum_apps::key_utils::Secp256k1PublicKey;
 
 use crate::{app_type::AppType, endpoint::Endpoint};
 
@@ -133,6 +134,7 @@ pub struct UnresolvedTarget {
 #[serde(deny_unknown_fields)]
 pub struct Site {
     pub name: String,
+    pub authority_public_key: Secp256k1PublicKey,
     pub mining_server_address: Option<TargetAddress>,
     pub job_declaration_server_address: Option<TargetAddress>,
     pub template_provider_address: Option<TargetAddress>,
@@ -173,6 +175,7 @@ impl Site {
                                     addr,
                                     app_type,
                                     user_identity,
+                                    authority_public_key: self.authority_public_key,
                                 },
                             }),
                             Err(error) => Err(UnresolvedTarget {
@@ -413,12 +416,14 @@ mod tests {
         let raw = r#"
 [[site]]
 name = "SRI Pool"
+authority_public_key = "9auqWEzQDVyd2oe1JVGFLMLHZtCo2FFqZwtKA5gd9xbuEu7PH72"
 mining_server_address = "51.161.49.55:34255"
 job_declaration_server_address = "51.161.49.55:34256"
 template_provider_address = "51.161.49.55:8442"
 
 [[site]]
 name = "Empty Site"
+authority_public_key = "9auqWEzQDVyd2oe1JVGFLMLHZtCo2FFqZwtKA5gd9xbuEu7PH72"
 "#;
         let config: Config = toml::from_str(raw).expect("valid toml");
         let targets = config.resolve_targets().await;
@@ -442,7 +447,33 @@ name = "Empty Site"
         let raw = r#"
 [[site]]
 name = "Typo"
+authority_public_key = "9auqWEzQDVyd2oe1JVGFLMLHZtCo2FFqZwtKA5gd9xbuEu7PH72"
 mining_server_adress = "51.161.49.55:34255"
+"#;
+        assert!(toml::from_str::<Config>(raw).is_err());
+    }
+
+    #[test]
+    fn rejects_missing_authority_key() {
+        let raw = r#"
+[[site]]
+name = "No key"
+mining_server_address = "127.0.0.1:3333"
+"#;
+        let error = toml::from_str::<Config>(raw).expect_err("the authority key is required");
+        assert!(
+            error.to_string().contains("authority_public_key"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn rejects_malformed_authority_key() {
+        let raw = r#"
+[[site]]
+name = "Bad key"
+authority_public_key = "not-a-valid-key"
+mining_server_address = "127.0.0.1:3333"
 "#;
         assert!(toml::from_str::<Config>(raw).is_err());
     }
@@ -452,6 +483,7 @@ mining_server_adress = "51.161.49.55:34255"
         let raw = r#"
         [[site]]
         name = "Mixed"
+        authority_public_key = "9auqWEzQDVyd2oe1JVGFLMLHZtCo2FFqZwtKA5gd9xbuEu7PH72"
         mining_server_address = "stratum.ckpool.org:3336"
         job_declaration_server_address = "192.168.0.1:34256"
         template_provider_address = "[::1]:8442"
@@ -484,10 +516,12 @@ mining_server_adress = "51.161.49.55:34255"
         let raw = r#"
         [[site]]
         name = "Resolved"
+        authority_public_key = "9auqWEzQDVyd2oe1JVGFLMLHZtCo2FFqZwtKA5gd9xbuEu7PH72"
         mining_server_address = "localhost:34255"
 
         [[site]]
         name = "Unresolved"
+        authority_public_key = "9auqWEzQDVyd2oe1JVGFLMLHZtCo2FFqZwtKA5gd9xbuEu7PH72"
         mining_server_address = "not-a-valid-host.invalid:3333"
         "#;
 
@@ -551,6 +585,7 @@ mining_server_adress = "51.161.49.55:34255"
         let raw = r#"
 [[site]]
 name = "Literal"
+authority_public_key = "9auqWEzQDVyd2oe1JVGFLMLHZtCo2FFqZwtKA5gd9xbuEu7PH72"
 mining_server_address = "127.0.0.1:3333"
 user_identity = "my-miner"
 "#;
@@ -567,6 +602,7 @@ user_identity = "my-miner"
                 r#"
 [[site]]
 name = "Non-whole"
+authority_public_key = "9auqWEzQDVyd2oe1JVGFLMLHZtCo2FFqZwtKA5gd9xbuEu7PH72"
 mining_server_address = "127.0.0.1:3333"
 user_identity = "{raw}"
 "#

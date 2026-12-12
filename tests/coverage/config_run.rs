@@ -1,6 +1,6 @@
 use integration_tests_sv2::{
     start_pool, start_template_provider, start_tracing, sv2_tp_config,
-    template_provider::DifficultyLevel,
+    template_provider::DifficultyLevel, TEST_AUTHORITY_PUBLIC_KEY,
 };
 use interoperability_tests_sv2::{config::Config, runner::run_suite};
 
@@ -15,10 +15,12 @@ async fn config_driven_run_against_pool() {
         r#"
 [[site]]
 name = "Local Pool"
+authority_public_key = "{TEST_AUTHORITY_PUBLIC_KEY}"
 mining_server_address = "{pool_addr}"
 
 [[site]]
 name = "Local Pool by hostname"
+authority_public_key = "{TEST_AUTHORITY_PUBLIC_KEY}"
 mining_server_address = "localhost:{}"
 "#,
         pool_addr.port()
@@ -30,7 +32,9 @@ mining_server_address = "localhost:{}"
     assert_eq!(targets.resolved.len(), 2);
 
     for target in &targets.resolved {
-        let reports = run_suite(&target.endpoint).await;
+        let reports = run_suite(&target.endpoint)
+            .await
+            .expect("the local SRI pool presents a certificate from the test authority");
         super::common::assert_suite(&reports);
     }
 

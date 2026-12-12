@@ -52,7 +52,12 @@ impl TestClient {
             max_version: 2,
             flags: endpoint.app_type.default_flags(),
         };
-        let client = MockClient::new(endpoint.addr, Some(setup)).await;
+        let client = MockClient::new_with_authority(
+            endpoint.addr,
+            Some(setup),
+            endpoint.authority_public_key,
+        )
+        .await;
         Ok(Self { client })
     }
 
@@ -62,7 +67,9 @@ impl TestClient {
         endpoint: &Endpoint,
         setup: SetupConnectionOwned,
     ) -> Result<Self, ScenarioError> {
-        let client = MockClient::new(endpoint.addr, None).await;
+        let client =
+            MockClient::new_with_authority(endpoint.addr, None, endpoint.authority_public_key)
+                .await;
         let client = Self { client };
         client
             .send(AnyMessageOwned::Common(

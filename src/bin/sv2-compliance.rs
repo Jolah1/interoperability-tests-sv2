@@ -6,7 +6,7 @@ use integration_tests_sv2::start_tracing;
 use interoperability_tests_sv2::{
     app_type::AppType,
     config::{Config, Target, TargetAddress, UnresolvedTarget},
-    runner::run_suite,
+    runner::{run_suite, TargetError},
     scenarios::{ScenarioError, ScenarioReport},
 };
 
@@ -30,6 +30,7 @@ struct RunSummary {
     passed: u32,
     failed: u32,
     not_exercised: u32,
+    target_errors: u32,
 }
 impl RunSummary {
     fn record(&mut self, report: &ScenarioReport) {
@@ -40,8 +41,12 @@ impl RunSummary {
         }
     }
 
+    fn record_target_error(&mut self) {
+        self.target_errors += 1;
+    }
+
     fn succeeded(&self, unresolved: usize) -> bool {
-        self.failed == 0 && unresolved == 0
+        self.failed == 0 && self.target_errors == 0 && unresolved == 0
     }
 
     fn summary_line(&self, resolved: usize, unresolved: usize) -> String {
@@ -54,20 +59,26 @@ impl RunSummary {
         }
 
         let total = self.passed + self.failed + self.not_exercised;
-        let failed_note = if self.failed > 0 {
-            format!(", {} failed", self.failed)
-        } else {
+        let mut notes = Vec::new();
+        if self.failed > 0 {
+            notes.push(format!("{} failed", self.failed));
+        }
+        if self.not_exercised > 0 {
+            notes.push(format!("{} not exercised", self.not_exercised));
+        }
+        if self.target_errors > 0 {
+            notes.push(format!(
+                "{} target(s) failed authentication",
+                self.target_errors
+            ));
+        }
+        if unresolved > 0 {
+            notes.push(format!("{unresolved} target(s) unresolved"));
+        }
+        let notes = if notes.is_empty() {
             String::new()
-        };
-        let not_exercised_note = if self.not_exercised > 0 {
-            format!(", {} not exercised", self.not_exercised)
         } else {
-            String::new()
-        };
-        let unresolved_note = if unresolved > 0 {
-            format!("; {unresolved} target(s) unresolved")
-        } else {
-            String::new()
+            format!("; {}", notes.join("; "))
         };
 
         if self.succeeded(unresolved) {
@@ -76,18 +87,23 @@ impl RunSummary {
                 "✓".green().bold(),
                 self.passed,
                 total,
-                not_exercised_note,
+                notes,
+                resolved
+            )
+        } else if total == 0 {
+            format!(
+                "{} no scenarios ran{} across {} resolved target(s)",
+                "✗".red().bold(),
+                notes,
                 resolved
             )
         } else {
             format!(
-                "{} {}/{} scenarios passed{}{}{} across {} resolved target(s)",
+                "{} {}/{} scenarios passed{} across {} resolved target(s)",
                 "✗".red().bold(),
                 self.passed,
                 total,
-                failed_note,
-                not_exercised_note,
-                unresolved_note,
+                notes,
                 resolved
             )
         }
@@ -126,7 +142,15 @@ async fn main() {
             target.endpoint.app_type,
             format!("{}{}", target.address, resolved_note(target)),
         );
-        let reports = run_suite(&target.endpoint).await;
+        let reports = match run_suite(&target.endpoint).await {
+            Ok(reports) => reports,
+            Err(error) => {
+                summary.record_target_error();
+                print_target_error(&error);
+                println!();
+                continue;
+            }
+        };
         for report in &reports {
             summary.record(report);
             print_report(report);
@@ -184,6 +208,14 @@ fn resolved_note(target: &Target) -> String {
             format!(" (resolved to {})", target.endpoint.addr)
         }
     }
+}
+
+fn print_target_error(error: &TargetError) {
+    println!(
+        "  {} target not tested: {}",
+        "✗".red(),
+        error.to_string().red()
+    );
 }
 
 fn print_report(report: &ScenarioReport) {
