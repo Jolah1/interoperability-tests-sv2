@@ -5,15 +5,20 @@ use interoperability_tests_sv2::{
 };
 
 /// Runs the suite against a remote endpoint. Off by default: set
-/// `SV2_TEST_ENDPOINT=host:port` (and optionally `SV2_TEST_USER_IDENTITY`,
-/// `SV2_TEST_APP_TYPE=mining-server|job-declaration-server|template-provider`,
-/// defaulting to `mining-server`) to enable.
+/// `SV2_TEST_ENDPOINT=host:port` and `SV2_TEST_AUTHORITY_PUBLIC_KEY=<base58check key>` (and
+/// optionally `SV2_TEST_USER_IDENTITY`,
+/// `SV2_TEST_APP_TYPE=mining-server|job-declaration-server|template-provider`, defaulting to
+/// `mining-server`) to enable.
 #[tokio::test]
 async fn suite_against_remote_endpoint() {
     let addr: SocketAddr = match std::env::var("SV2_TEST_ENDPOINT") {
         Ok(addr) => addr.parse().expect("invalid SV2_TEST_ENDPOINT"),
         Err(_) => return,
     };
+    let authority_public_key = std::env::var("SV2_TEST_AUTHORITY_PUBLIC_KEY")
+        .expect("SV2_TEST_AUTHORITY_PUBLIC_KEY is required when SV2_TEST_ENDPOINT is set")
+        .parse()
+        .expect("invalid SV2_TEST_AUTHORITY_PUBLIC_KEY");
     let app_type = match std::env::var("SV2_TEST_APP_TYPE").as_deref() {
         Ok("mining-server") | Err(_) => AppType::MiningServer,
         Ok("job-declaration-server") => AppType::JobDeclarationServer,
@@ -27,8 +32,11 @@ async fn suite_against_remote_endpoint() {
         addr,
         app_type,
         user_identity,
+        authority_public_key,
     };
-    let reports = run_suite(&endpoint).await;
+    let reports = run_suite(&endpoint)
+        .await
+        .expect("the remote endpoint's certificate verifies against its configured key");
 
     for report in &reports {
         match &report.result {

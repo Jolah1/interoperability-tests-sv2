@@ -10,7 +10,6 @@ use integration_tests_sv2::{
 };
 use interoperability_tests_sv2::{
     app_type::AppType,
-    endpoint::Endpoint,
     scenarios::{mining_server, ScenarioError},
 };
 use stratum_apps::stratum_core::{
@@ -20,6 +19,8 @@ use stratum_apps::stratum_core::{
     },
     parsers_sv2::{AnyMessageOwned, MiningOwned},
 };
+
+use crate::common::endpoint;
 
 #[tokio::test]
 async fn rejects_pool_that_caps_extranonce_size_at_thirty_one() {
@@ -39,11 +40,7 @@ async fn assert_scenario_rejects_cap(cap: u16, expected_min: u16) {
     )
     .await;
 
-    let endpoint = Endpoint {
-        addr,
-        app_type: AppType::MiningServer,
-        user_identity: "interoperability_tests_sv2".to_string(),
-    };
+    let endpoint = endpoint(addr, AppType::MiningServer);
 
     let (_, scenario) = mining_server()
         .into_iter()

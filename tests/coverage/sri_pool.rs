@@ -1,6 +1,6 @@
 use integration_tests_sv2::{
     start_pool, start_template_provider, start_tracing, sv2_tp_config,
-    template_provider::DifficultyLevel,
+    template_provider::DifficultyLevel, TEST_AUTHORITY_PUBLIC_KEY,
 };
 use interoperability_tests_sv2::{app_type::AppType, endpoint::Endpoint, runner::run_suite};
 
@@ -14,8 +14,11 @@ async fn suite_passes_against_sri_pool() {
         addr: pool_addr,
         app_type: AppType::MiningServer,
         user_identity: "interoperability_tests_sv2".to_string(),
+        authority_public_key: TEST_AUTHORITY_PUBLIC_KEY.parse().unwrap(),
     };
-    let reports = run_suite(&endpoint).await;
+    let reports = run_suite(&endpoint)
+        .await
+        .expect("the SRI pool presents a certificate from the test authority");
     pool.shutdown().await;
 
     super::common::assert_suite(&reports);

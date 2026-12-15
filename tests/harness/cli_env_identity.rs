@@ -24,6 +24,7 @@ fn run_cli(config_name: &str, contents: &str, env: &[(&str, Option<&str>)]) -> O
 const CONFIG: &str = r#"
 [[site]]
 name = "Local"
+authority_public_key = "9auqWEzQDVyd2oe1JVGFLMLHZtCo2FFqZwtKA5gd9xbuEu7PH72"
 mining_server_address = "localhost:9"
 user_identity = "${SV2_TEST_ENV_IDENTITY}"
 "#;
