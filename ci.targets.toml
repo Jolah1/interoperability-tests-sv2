@@ -51,6 +51,12 @@ mining_server_address = "pool.pyblock.xyz:5555"
 user_identity = "bc1qxyeh39c8n7fv0kq80qrdk7rccnvttmczj4spg5jzg2dq3sydwahs7ema5e.ci"
 
 [[site]]
+name = "AtlasPool"
+authority_public_key = "9cSLpat3tNhdo7hRWszLwgcsSGTgNZfKyU8xWpd95KXZor7J9nW"
+mining_server_address = "solo.atlaspool.io:3336"
+user_identity = "bc1qxyeh39c8n7fv0kq80qrdk7rccnvttmczj4spg5jzg2dq3sydwahs7ema5e"
+
+[[site]]
 name = "DMND"
 authority_public_key = "9c44K6QVizyPWb9xfeqhckFRosxWwB3EfytGa4CfTdD526qb2QV"
 mining_server_address = "mining.dmnd.work:20000"
