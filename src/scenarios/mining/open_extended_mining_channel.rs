@@ -77,9 +77,10 @@ pub async fn extranonce_size_at_least_min(endpoint: Endpoint) -> ScenarioResult 
             min_extranonce_size,
         };
 
-        let answer = client.open_extended_channel(open).await.map_err(|e| {
-            ScenarioError::Failed(format!("min_extranonce_size={min_extranonce_size}: {e}"))
-        })?;
+        let answer = client
+            .open_extended_channel(open)
+            .await
+            .map_err(|e| for_probe(min_extranonce_size, e))?;
 
         match answer {
             Ok(m) if m.extranonce_size < min_extranonce_size => {
@@ -136,13 +137,10 @@ pub async fn extranonce_size_at_most_32(endpoint: Endpoint) -> ScenarioResult {
             min_extranonce_size,
         };
 
-        // No answer means no channel was opened, so the limit was never
-        // checked. A missing answer is M-OEMC-2's failure mode.
-        let answer = client.open_extended_channel(open).await.map_err(|e| {
-            ScenarioError::not_exercised(format!(
-                "min_extranonce_size={min_extranonce_size}: extended channel was not opened: {e}"
-            ))
-        })?;
+        let answer = client
+            .open_extended_channel(open)
+            .await
+            .map_err(|e| for_probe(min_extranonce_size, e))?;
 
         match answer {
             Ok(m) if m.extranonce_size > MAX_EXTRANONCE_SIZE => {
@@ -164,6 +162,22 @@ pub async fn extranonce_size_at_most_32(endpoint: Endpoint) -> ScenarioResult {
     }
 
     Ok(Some(outcomes.join("; ")))
+}
+
+// ---------------------------------------------------------------------------
+// helpers
+// ---------------------------------------------------------------------------
+
+/// Prefixes `e` with the probe it came from, keeping its outcome: a probe whose
+/// channel never opened leaves the scenario not exercised.
+fn for_probe(min_extranonce_size: u16, e: ScenarioError) -> ScenarioError {
+    let probe = format!("min_extranonce_size={min_extranonce_size}");
+    match e {
+        ScenarioError::Failed(reason) => ScenarioError::Failed(format!("{probe}: {reason}")),
+        ScenarioError::NotExercised(reason) => {
+            ScenarioError::NotExercised(format!("{probe}: {reason}"))
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------

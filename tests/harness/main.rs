@@ -11,4 +11,5 @@ mod extranonce_size_limit_probe;
 mod extranonce_size_probe;
 mod refused_channel_open;
 mod setup_connection_close;
+mod unopened_extended_channel;
 mod unopened_standard_channel;
