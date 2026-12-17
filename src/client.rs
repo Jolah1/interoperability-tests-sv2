@@ -95,18 +95,26 @@ impl TestClient {
     /// *not exercised* (§5.3.2, §5.3.6): the spec allows a server to refuse an
     /// open (e.g. restrictions on `user_identity` or `max_target`), so the
     /// channel was not opened and subsequent assertions cannot be checked.
+    /// A timeout or send failure while waiting for the open's response is
+    /// *not exercised* for the same reason: no channel was opened, so the
+    /// calling scenario's assertion was never reached. The missing terminal
+    /// response is M-OSMC-3's failure mode.
     pub async fn open_standard_channel(
         &self,
         open: OpenStandardMiningChannelOwned,
     ) -> Result<OpenStandardMiningChannelSuccessOwned, ScenarioError> {
+        let not_opened = |e: ScenarioError| {
+            ScenarioError::not_exercised(format!("standard channel was not opened: {e}"))
+        };
         self.send(AnyMessageOwned::Mining(
             MiningOwned::OpenStandardMiningChannel(open),
         ))
-        .await?;
+        .await
+        .map_err(not_opened)?;
         // Skip whatever is still queued from before the open (the
         // `SetupConnection.Success` frame); stop at the open's response.
         loop {
-            match self.next_from_server().await? {
+            match self.next_from_server().await.map_err(not_opened)? {
                 (_, AnyMessageOwned::Mining(MiningOwned::OpenStandardMiningChannelSuccess(m))) => {
                     return Ok(m)
                 }
