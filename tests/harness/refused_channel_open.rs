@@ -89,10 +89,10 @@ async fn m_oemcs_3_refusal_is_a_valid_response() {
     let detail = result
         .expect("an error is a valid answer to every min_extranonce_size probe")
         .expect("pass detail");
-    for min in [4, 10, 32] {
+    for min in [4, 10, 32, 33] {
         assert!(detail.contains(&format!("min={min}")), "{detail}");
     }
-    assert_eq!(detail.matches(ERROR_CODE).count(), 3, "{detail}");
+    assert_eq!(detail.matches(ERROR_CODE).count(), 4, "{detail}");
 }
 
 async fn assert_refusal_not_exercised(scenario_id: &str, kind: ChannelKind) {

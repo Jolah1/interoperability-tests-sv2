@@ -52,10 +52,11 @@ pub async fn request_id_echo(endpoint: Endpoint) -> ScenarioResult {
 // ---------------------------------------------------------------------------
 
 /// `min_extranonce_size` values probed by M-OEMCS-3: a common baseline (4),
-/// a value above common silent caps such as 6 (10), and the protocol maximum
-/// (32). A server may satisfy each request or answer with
+/// a value above common silent caps such as 6 (10), the protocol maximum (32),
+/// and one byte past it (33), which no server can satisfy within the 32-byte
+/// cap. A server may satisfy each request or answer with
 /// `OpenMiningChannel.Error`; silently granting fewer bytes is the violation.
-const MIN_EXTRANONCE_SIZE_PROBES: [u16; 3] = [4, 10, 32];
+const MIN_EXTRANONCE_SIZE_PROBES: [u16; 4] = [4, 10, 32, 33];
 
 /// The endpoint MUST satisfy every requested `min_extranonce_size` or refuse
 /// that channel with `OpenMiningChannel.Error` (§5.3.4, §5.3.5). A `.Success`
