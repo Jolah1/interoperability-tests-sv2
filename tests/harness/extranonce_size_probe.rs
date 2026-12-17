@@ -20,6 +20,12 @@ async fn rejects_pool_that_caps_extranonce_size_at_thirty_one() {
     assert_scenario_rejects_cap(31, 32).await;
 }
 
+/// 32 bytes is within the cap, but fewer than a request for 33.
+#[tokio::test]
+async fn rejects_pool_that_caps_extranonce_size_at_thirty_two() {
+    assert_scenario_rejects_cap(32, 33).await;
+}
+
 #[tokio::test]
 async fn rejects_pool_that_caps_extranonce_size_at_six() {
     assert_scenario_rejects_cap(6, 10).await;
