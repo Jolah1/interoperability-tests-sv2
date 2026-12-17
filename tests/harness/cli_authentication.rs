@@ -2,11 +2,9 @@
 
 use std::process::Command;
 
-use integration_tests_sv2::{
-    mocks::{MockServer, ServerSetupConnection},
-    utils::get_available_address,
-};
-use stratum_apps::stratum_core::common_messages_sv2::Protocol;
+use integration_tests_sv2::utils::get_available_address;
+
+use crate::common::mock_mining_server;
 
 /// The spec §4.7.1 test vector key: well-formed, unowned, and not the authority the mock server
 /// presents.
@@ -15,11 +13,7 @@ const WRONG_AUTHORITY: &str = "9bXiEd8boQVhq7WddEcERUL5tyyJVFYdU8th3HfbNXK3Yw6GR
 #[tokio::test]
 async fn wrong_authority_key_is_one_target_error_without_scenario_failures() {
     let address = get_available_address();
-    let _server = MockServer::new(
-        address,
-        Some(ServerSetupConnection::new([(Protocol::MiningProtocol, 0)])),
-    )
-    .await;
+    let _server = mock_mining_server(address).await;
 
     let config = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("wrong-authority.toml");
     std::fs::write(
