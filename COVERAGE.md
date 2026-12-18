@@ -4,6 +4,8 @@ This document formally describes how `interoperability-tests-sv2` covers the [St
 
 § indicates spec sections.
 
+The catalog is in sync with `sv2-spec` at [`e6a2c93`](https://github.com/stratum-mining/sv2-spec/commit/e6a2c9381dba89db6ef4eec32d00325127b26099). Spec changes merged after that commit are not reflected here yet; whoever syncs the catalog with a newer commit updates this line in the same change.
+
 ## Scenarios
 
 A **Scenario** is a single testable Sv2 Protocol behavior — each describes a failure mode, its spec basis, and how a client detects it.
