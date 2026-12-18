@@ -1,7 +1,8 @@
 # Targets for the scheduled `sv2-compliance` run.
 #
-# Braiins and DMND identities come from repository secrets supplied by the
-# workflow. Every other target accepts a BTC payout address as `user_identity`.
+# Braiins, Luxor and DMND identities come from repository secrets supplied by
+# the workflow. Every other target accepts a BTC payout address as
+# `user_identity`.
 # No current scenario submits shares, so those addresses only identify a worker
 # and cannot receive a block.
 #
@@ -61,3 +62,9 @@ name = "DMND"
 authority_public_key = "9c44K6QVizyPWb9xfeqhckFRosxWwB3EfytGa4CfTdD526qb2QV"
 mining_server_address = "mining.dmnd.work:20000"
 user_identity = "${DMND_USER_IDENTITY}"
+
+[[site]]
+name = "Luxor Pool"
+authority_public_key = "9bA1R6ivFffPEStQjve97aDYMeBbbyu4RHwzgTL56pntFzKyCpi"
+mining_server_address = "btc.global.luxor.tech:3336"
+user_identity = "${LUXOR_USER_IDENTITY}"
