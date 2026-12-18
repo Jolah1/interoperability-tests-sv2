@@ -21,9 +21,11 @@ jobs:
         env:
           BRAIINS_USER_IDENTITY: ${{ secrets.BRAIINS_USER_IDENTITY }}
           DMND_USER_IDENTITY: ${{ secrets.DMND_USER_IDENTITY }}
+          LUXOR_USER_IDENTITY: ${{ secrets.LUXOR_USER_IDENTITY }}
         run: |
           test -n "$BRAIINS_USER_IDENTITY"
           test -n "$DMND_USER_IDENTITY"
+          test -n "$LUXOR_USER_IDENTITY"
 
       - name: Install capnp dependencies
         run: sudo apt-get install -y capnproto libcapnp-dev
@@ -38,4 +40,5 @@ jobs:
         env:
           BRAIINS_USER_IDENTITY: ${{ secrets.BRAIINS_USER_IDENTITY }}
           DMND_USER_IDENTITY: ${{ secrets.DMND_USER_IDENTITY }}
+          LUXOR_USER_IDENTITY: ${{ secrets.LUXOR_USER_IDENTITY }}
         run: ./target/debug/sv2-compliance --config ci.targets.toml
