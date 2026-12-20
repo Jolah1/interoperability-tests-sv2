@@ -9,7 +9,7 @@ use interoperability_tests_sv2::{config::Config, runner::run_suite};
 async fn config_driven_run_against_pool() {
     start_tracing();
     let (_tp, tp_addr) = start_template_provider(None, DifficultyLevel::Low);
-    let (pool, pool_addr, _) = start_pool(sv2_tp_config(tp_addr), vec![], vec![], false).await;
+    let (pool, pool_addr, _) = start_pool(sv2_tp_config(tp_addr), vec![], vec![], false, 1).await;
 
     let raw = format!(
         r#"

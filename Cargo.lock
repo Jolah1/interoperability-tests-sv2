@@ -978,7 +978,7 @@ checksum = "32637268377fc7b10a8c6d51de3e7fba1ce5dd371a96e342b34e6078db558e7f"
 [[package]]
 name = "binary_sv2"
 version = "9.0.0"
-source = "git+https://github.com/stratum-mining/stratum?branch=main#accc27448b6a7a53d931bb2d4bc5d06d9c0f1099"
+source = "git+https://github.com/stratum-mining/stratum?branch=main#f66932b89e8f5ce4e7d26e5fa61c3707fc084334"
 dependencies = [
  "buffer_sv2",
  "derive_codec_sv2",
@@ -1075,7 +1075,7 @@ dependencies = [
 [[package]]
 name = "bitcoin_core_sv2"
 version = "0.8.0"
-source = "git+https://github.com/stratum-mining/sv2-apps?branch=main#499b92f4b06e2c1f243f9a44dbe4a76a56ac9f45"
+source = "git+https://github.com/stratum-mining/sv2-apps?branch=main#4ca43a07962024af25064852a2aa1668d3512084"
 dependencies = [
  "async-channel",
  "bitcoin-capnp-types 0.1.2",
@@ -1169,7 +1169,7 @@ dependencies = [
 [[package]]
 name = "buffer_sv2"
 version = "4.0.0"
-source = "git+https://github.com/stratum-mining/stratum?branch=main#accc27448b6a7a53d931bb2d4bc5d06d9c0f1099"
+source = "git+https://github.com/stratum-mining/stratum?branch=main#f66932b89e8f5ce4e7d26e5fa61c3707fc084334"
 
 [[package]]
 name = "bumpalo"
@@ -1297,7 +1297,7 @@ dependencies = [
 [[package]]
 name = "channels_sv2"
 version = "10.0.0"
-source = "git+https://github.com/stratum-mining/stratum?branch=main#accc27448b6a7a53d931bb2d4bc5d06d9c0f1099"
+source = "git+https://github.com/stratum-mining/stratum?branch=main#f66932b89e8f5ce4e7d26e5fa61c3707fc084334"
 dependencies = [
  "binary_sv2",
  "bitcoin",
@@ -1370,7 +1370,7 @@ dependencies = [
 [[package]]
 name = "codec_sv2"
 version = "9.0.0"
-source = "git+https://github.com/stratum-mining/stratum?branch=main#accc27448b6a7a53d931bb2d4bc5d06d9c0f1099"
+source = "git+https://github.com/stratum-mining/stratum?branch=main#f66932b89e8f5ce4e7d26e5fa61c3707fc084334"
 dependencies = [
  "binary_sv2",
  "buffer_sv2",
@@ -1408,7 +1408,7 @@ dependencies = [
 [[package]]
 name = "common_messages_sv2"
 version = "11.0.0"
-source = "git+https://github.com/stratum-mining/stratum?branch=main#accc27448b6a7a53d931bb2d4bc5d06d9c0f1099"
+source = "git+https://github.com/stratum-mining/stratum?branch=main#f66932b89e8f5ce4e7d26e5fa61c3707fc084334"
 dependencies = [
  "binary_sv2",
 ]
@@ -1628,8 +1628,8 @@ dependencies = [
 
 [[package]]
 name = "derive_codec_sv2"
-version = "2.0.0"
-source = "git+https://github.com/stratum-mining/stratum?branch=main#accc27448b6a7a53d931bb2d4bc5d06d9c0f1099"
+version = "2.0.1"
+source = "git+https://github.com/stratum-mining/stratum?branch=main#f66932b89e8f5ce4e7d26e5fa61c3707fc084334"
 
 [[package]]
 name = "digest"
@@ -1770,7 +1770,7 @@ checksum = "0206175f82b8d6bf6652ff7d71a1e27fd2e4efde587fd368662814d6ec1d9ce0"
 [[package]]
 name = "extensions_sv2"
 version = "0.5.0"
-source = "git+https://github.com/stratum-mining/stratum?branch=main#accc27448b6a7a53d931bb2d4bc5d06d9c0f1099"
+source = "git+https://github.com/stratum-mining/stratum?branch=main#f66932b89e8f5ce4e7d26e5fa61c3707fc084334"
 dependencies = [
  "binary_sv2",
 ]
@@ -1828,7 +1828,7 @@ dependencies = [
 [[package]]
 name = "framing_sv2"
 version = "10.0.0"
-source = "git+https://github.com/stratum-mining/stratum?branch=main#accc27448b6a7a53d931bb2d4bc5d06d9c0f1099"
+source = "git+https://github.com/stratum-mining/stratum?branch=main#f66932b89e8f5ce4e7d26e5fa61c3707fc084334"
 dependencies = [
  "binary_sv2",
  "buffer_sv2",
@@ -1974,7 +1974,7 @@ dependencies = [
 [[package]]
 name = "handlers_sv2"
 version = "0.8.0"
-source = "git+https://github.com/stratum-mining/stratum?branch=main#accc27448b6a7a53d931bb2d4bc5d06d9c0f1099"
+source = "git+https://github.com/stratum-mining/stratum?branch=main#f66932b89e8f5ce4e7d26e5fa61c3707fc084334"
 dependencies = [
  "common_messages_sv2",
  "extensions_sv2",
@@ -2329,7 +2329,7 @@ dependencies = [
 [[package]]
 name = "integration_tests_sv2"
 version = "0.8.0"
-source = "git+https://github.com/stratum-mining/sv2-apps?branch=main#499b92f4b06e2c1f243f9a44dbe4a76a56ac9f45"
+source = "git+https://github.com/stratum-mining/sv2-apps?branch=main#4ca43a07962024af25064852a2aa1668d3512084"
 dependencies = [
  "async-channel",
  "clap",
@@ -2390,7 +2390,7 @@ checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
 [[package]]
 name = "jd_client_sv2"
 version = "0.8.0"
-source = "git+https://github.com/stratum-mining/sv2-apps?branch=main#499b92f4b06e2c1f243f9a44dbe4a76a56ac9f45"
+source = "git+https://github.com/stratum-mining/sv2-apps?branch=main#4ca43a07962024af25064852a2aa1668d3512084"
 dependencies = [
  "async-channel",
  "clap",
@@ -2406,11 +2406,12 @@ dependencies = [
 [[package]]
 name = "jd_server_sv2"
 version = "0.8.0"
-source = "git+https://github.com/stratum-mining/sv2-apps?branch=main#499b92f4b06e2c1f243f9a44dbe4a76a56ac9f45"
+source = "git+https://github.com/stratum-mining/sv2-apps?branch=main#4ca43a07962024af25064852a2aa1668d3512084"
 dependencies = [
  "async-channel",
  "async-trait",
  "hotpath",
+ "rand 0.8.7",
  "serde",
  "stratum-apps",
  "tokio",
@@ -2511,7 +2512,7 @@ dependencies = [
 [[package]]
 name = "job_declaration_sv2"
 version = "12.0.0"
-source = "git+https://github.com/stratum-mining/stratum?branch=main#accc27448b6a7a53d931bb2d4bc5d06d9c0f1099"
+source = "git+https://github.com/stratum-mining/stratum?branch=main#f66932b89e8f5ce4e7d26e5fa61c3707fc084334"
 dependencies = [
  "binary_sv2",
 ]
@@ -2725,7 +2726,7 @@ checksum = "68354c5c6bd36d73ff3feceb05efa59b6acb7626617f4962be322a825e61f79a"
 [[package]]
 name = "mining_sv2"
 version = "14.0.0"
-source = "git+https://github.com/stratum-mining/stratum?branch=main#accc27448b6a7a53d931bb2d4bc5d06d9c0f1099"
+source = "git+https://github.com/stratum-mining/stratum?branch=main#f66932b89e8f5ce4e7d26e5fa61c3707fc084334"
 dependencies = [
  "binary_sv2",
 ]
@@ -2790,7 +2791,7 @@ dependencies = [
 [[package]]
 name = "noise_sv2"
 version = "3.0.0"
-source = "git+https://github.com/stratum-mining/stratum?branch=main#accc27448b6a7a53d931bb2d4bc5d06d9c0f1099"
+source = "git+https://github.com/stratum-mining/stratum?branch=main#f66932b89e8f5ce4e7d26e5fa61c3707fc084334"
 dependencies = [
  "chacha20poly1305",
  "rand 0.8.7",
@@ -2921,7 +2922,7 @@ dependencies = [
 [[package]]
 name = "parsers_sv2"
 version = "0.8.0"
-source = "git+https://github.com/stratum-mining/stratum?branch=main#accc27448b6a7a53d931bb2d4bc5d06d9c0f1099"
+source = "git+https://github.com/stratum-mining/stratum?branch=main#f66932b89e8f5ce4e7d26e5fa61c3707fc084334"
 dependencies = [
  "binary_sv2",
  "common_messages_sv2",
@@ -3012,7 +3013,7 @@ dependencies = [
 [[package]]
 name = "pool_sv2"
 version = "0.9.0"
-source = "git+https://github.com/stratum-mining/sv2-apps?branch=main#499b92f4b06e2c1f243f9a44dbe4a76a56ac9f45"
+source = "git+https://github.com/stratum-mining/sv2-apps?branch=main#4ca43a07962024af25064852a2aa1668d3512084"
 dependencies = [
  "async-channel",
  "clap",
@@ -3835,7 +3836,7 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 [[package]]
 name = "stratum-apps"
 version = "0.10.0"
-source = "git+https://github.com/stratum-mining/sv2-apps?branch=main#499b92f4b06e2c1f243f9a44dbe4a76a56ac9f45"
+source = "git+https://github.com/stratum-mining/sv2-apps?branch=main#4ca43a07962024af25064852a2aa1668d3512084"
 dependencies = [
  "asic-rs",
  "async-channel",
@@ -3866,7 +3867,7 @@ dependencies = [
 [[package]]
 name = "stratum-core"
 version = "0.8.0"
-source = "git+https://github.com/stratum-mining/stratum?branch=main#accc27448b6a7a53d931bb2d4bc5d06d9c0f1099"
+source = "git+https://github.com/stratum-mining/stratum?branch=main#f66932b89e8f5ce4e7d26e5fa61c3707fc084334"
 dependencies = [
  "binary_sv2",
  "bitcoin",
@@ -3889,7 +3890,7 @@ dependencies = [
 [[package]]
 name = "stratum_translation"
 version = "0.7.0"
-source = "git+https://github.com/stratum-mining/stratum?branch=main#accc27448b6a7a53d931bb2d4bc5d06d9c0f1099"
+source = "git+https://github.com/stratum-mining/stratum?branch=main#f66932b89e8f5ce4e7d26e5fa61c3707fc084334"
 dependencies = [
  "binary_sv2",
  "bitcoin",
@@ -3936,7 +3937,7 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 [[package]]
 name = "sv1_api"
 version = "8.0.0"
-source = "git+https://github.com/stratum-mining/stratum?branch=main#accc27448b6a7a53d931bb2d4bc5d06d9c0f1099"
+source = "git+https://github.com/stratum-mining/stratum?branch=main#f66932b89e8f5ce4e7d26e5fa61c3707fc084334"
 dependencies = [
  "binary_sv2",
  "bitcoin",
@@ -4008,7 +4009,7 @@ dependencies = [
 [[package]]
 name = "template_distribution_sv2"
 version = "9.0.0"
-source = "git+https://github.com/stratum-mining/stratum?branch=main#accc27448b6a7a53d931bb2d4bc5d06d9c0f1099"
+source = "git+https://github.com/stratum-mining/stratum?branch=main#f66932b89e8f5ce4e7d26e5fa61c3707fc084334"
 dependencies = [
  "binary_sv2",
 ]
@@ -4369,7 +4370,7 @@ dependencies = [
 [[package]]
 name = "translator_sv2"
 version = "0.8.0"
-source = "git+https://github.com/stratum-mining/sv2-apps?branch=main#499b92f4b06e2c1f243f9a44dbe4a76a56ac9f45"
+source = "git+https://github.com/stratum-mining/sv2-apps?branch=main#4ca43a07962024af25064852a2aa1668d3512084"
 dependencies = [
  "async-channel",
  "clap",
