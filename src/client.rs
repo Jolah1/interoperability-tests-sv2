@@ -134,6 +134,9 @@ impl TestClient {
     /// channel, a refusal is handed back rather than mapped to an outcome,
     /// so calling scenarios can decide whether to assert against the error
     /// (e.g. M-OEMCS-3) or report downstream assertions as not exercised.
+    /// A timeout or send failure while waiting for the open's response is
+    /// *not exercised*: no channel was opened, so the calling scenario's
+    /// assertion was never reached. A timeout is M-OEMC-2's failure mode.
     pub async fn open_extended_channel(
         &self,
         open: OpenExtendedMiningChannelOwned,
@@ -141,14 +144,18 @@ impl TestClient {
         Result<OpenExtendedMiningChannelSuccessOwned, OpenMiningChannelErrorOwned>,
         ScenarioError,
     > {
+        let not_opened = |e: ScenarioError| {
+            ScenarioError::not_exercised(format!("extended channel was not opened: {e}"))
+        };
         self.send(AnyMessageOwned::Mining(
             MiningOwned::OpenExtendedMiningChannel(open),
         ))
-        .await?;
+        .await
+        .map_err(not_opened)?;
         // Skip whatever is still queued from before the open (the
         // `SetupConnection.Success` frame); stop at the open's response.
         loop {
-            match self.next_from_server().await? {
+            match self.next_from_server().await.map_err(not_opened)? {
                 (_, AnyMessageOwned::Mining(MiningOwned::OpenExtendedMiningChannelSuccess(m))) => {
                     return Ok(Ok(m))
                 }

@@ -24,8 +24,10 @@ use crate::{
 ///
 /// Covers: M-NEMJ-1
 pub async fn first_message_after_open_is_job(endpoint: Endpoint) -> ScenarioResult {
-    first_job(&endpoint).await?;
-    Ok(None)
+    match first_job(&endpoint).await? {
+        FirstJob::Job(_) => Ok(None),
+        FirstJob::NoJob(reason) => Err(reason.into()),
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -38,7 +40,17 @@ pub async fn first_message_after_open_is_job(endpoint: Endpoint) -> ScenarioResu
 ///
 /// Covers: M-NEMJ-2
 pub async fn first_job_is_future_job(endpoint: Endpoint) -> ScenarioResult {
-    let job = first_job(&endpoint).await?;
+    let job = match first_job(&endpoint).await? {
+        FirstJob::Job(job) => job,
+        // No first job arrived after an opened channel, or the first message
+        // was not a `NewExtendedMiningJob`: M-NEMJ-1's failure, not this
+        // scenario's.
+        FirstJob::NoJob(reason) => {
+            return Err(ScenarioError::not_exercised(format!(
+                "no first NewExtendedMiningJob arrived: {reason}"
+            )))
+        }
+    };
     match job.ntime_start.into_inner() {
         None => Ok(None),
         Some(ntime_start) => Err(format!(
@@ -52,9 +64,18 @@ pub async fn first_job_is_future_job(endpoint: Endpoint) -> ScenarioResult {
 // helpers
 // ---------------------------------------------------------------------------
 
-/// Opens an extended channel and returns the first message the endpoint sends
-/// afterwards, failing unless it is a `NewExtendedMiningJob`.
-async fn first_job(endpoint: &Endpoint) -> Result<NewExtendedMiningJobOwned, ScenarioError> {
+/// The first message the endpoint sends after an extended channel opens.
+enum FirstJob {
+    /// The first message was a `NewExtendedMiningJob`.
+    Job(NewExtendedMiningJobOwned),
+    /// The channel opened, but no `NewExtendedMiningJob` arrived first.
+    NoJob(String),
+}
+
+/// Opens an extended channel and inspects the first message the endpoint
+/// sends afterwards. An error means the channel never opened, so no assertion
+/// can run.
+async fn first_job(endpoint: &Endpoint) -> Result<FirstJob, ScenarioError> {
     let client = TestClient::connect(endpoint).await?;
 
     let open = OpenExtendedMiningChannelOwned {
@@ -71,12 +92,14 @@ async fn first_job(endpoint: &Endpoint) -> Result<NewExtendedMiningJobOwned, Sce
         ))
     })?;
 
-    match client.next_from_server().await? {
-        (_, AnyMessageOwned::Mining(MiningOwned::NewExtendedMiningJob(job))) => Ok(job),
-        (msg_type, _) => Err(format!(
+    match client.next_from_server().await {
+        Ok((_, AnyMessageOwned::Mining(MiningOwned::NewExtendedMiningJob(job)))) => {
+            Ok(FirstJob::Job(job))
+        }
+        Ok((msg_type, _)) => Ok(FirstJob::NoJob(format!(
             "expected NewExtendedMiningJob (0x{MESSAGE_TYPE_NEW_EXTENDED_MINING_JOB:02x}) after extended channel open, got 0x{msg_type:02x}"
-        )
-        .into()),
+        ))),
+        Err(e) => Ok(FirstJob::NoJob(e.to_string())),
     }
 }
 
