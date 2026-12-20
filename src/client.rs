@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use integration_tests_sv2::mocks::{ClientSetupConnection, MockClient};
+use integration_tests_sv2::mocks::{ClientSetupConnection, CloseReason, MockClient};
 use stratum_apps::stratum_core::{
     common_messages_sv2::SetupConnectionOwned,
     mining_sv2::{
@@ -24,9 +24,27 @@ pub enum ReadOutcome {
     Message(u8, AnyMessageOwned),
     /// The deadline passed while the connection was still open and silent.
     Timeout,
-    /// The endpoint closed the connection and no message remained after a
-    /// final drain of the client's receive queue.
-    ConnectionClosed,
+    /// The endpoint closed the connection. The mock reports a peer close only
+    /// once every frame received before it is in the queue, so an empty queue
+    /// proves the endpoint sent no message before closing.
+    PeerClosed,
+    /// The test client closed the connection, or it was cancelled on this side.
+    /// This says nothing about the endpoint.
+    ClientClosed,
+    /// The connection failed before a message arrived: the socket broke, the
+    /// stream could not be decoded, or the endpoint closed in the middle of a
+    /// frame. What the endpoint sent is unknown.
+    TransportFailed(String),
+}
+
+impl ReadOutcome {
+    fn from_close_reason(reason: CloseReason) -> Self {
+        match reason {
+            CloseReason::Peer => Self::PeerClosed,
+            CloseReason::Local => Self::ClientClosed,
+            CloseReason::Transport(error) => Self::TransportFailed(error),
+        }
+    }
 }
 
 /// A test client connected to an endpoint under test.
@@ -168,13 +186,15 @@ impl TestClient {
     }
 
     /// Waits for the next message of any type from the endpoint, telling a
-    /// live but silent connection apart from one the endpoint closed. Used by
-    /// the C-SC-7 probes, which need that distinction to report a closed
-    /// connection as not exercised.
+    /// live but silent connection apart from one that ended. Used by the
+    /// C-SC-7 probes, which need that distinction.
     ///
-    /// The drain after a close is best effort: the mock can publish the close
-    /// before its receive task queues the last frame it read, so an empty
-    /// queue does not prove that the endpoint sent no reply.
+    /// The queue is checked before the close reason: the mock reports a close
+    /// only once every frame received before it is queued, so a message sent
+    /// just before the close is returned here, and an empty queue on a peer
+    /// close proves the endpoint sent no message before closing. Client-side
+    /// closes and transport failures are reported separately because they say
+    /// nothing about the endpoint.
     ///
     /// A caller that makes several reads under one budget passes the remaining
     /// time on each call, so a server that keeps sending unrelated messages
@@ -185,20 +205,8 @@ impl TestClient {
             if let Some((t, msg)) = self.client.next_message() {
                 return ReadOutcome::Message(t, msg);
             }
-            if self.is_closed().await {
-                // The mock's close watcher can fire before its receive task
-                // queues the last frame it read. Give that task one poll
-                // interval to publish anything already received, without
-                // waiting past the caller's deadline.
-                let now = tokio::time::Instant::now();
-                let drain = POLL_INTERVAL.min(deadline.saturating_duration_since(now));
-                if !drain.is_zero() {
-                    tokio::time::sleep(drain).await;
-                }
-                return match self.client.next_message() {
-                    Some((t, msg)) => ReadOutcome::Message(t, msg),
-                    None => ReadOutcome::ConnectionClosed,
-                };
+            if let Some(reason) = self.close_reason().await {
+                return ReadOutcome::from_close_reason(reason);
             }
             let now = tokio::time::Instant::now();
             if now >= deadline {
@@ -210,34 +218,52 @@ impl TestClient {
 
     /// Waits for the next message of any type from the endpoint.
     ///
-    /// A close is not reported early: the mock can publish it before its
-    /// receive task queues the last frame it read, so this keeps polling the
-    /// queue until the message timeout. A compliant
-    /// `SetupConnection.Error`-then-close therefore still yields the error
-    /// frame. Only the C-SC-7 probes tell a close apart from silence, through
-    /// [`TestClient::next_from_server_or_closed_within`].
+    /// The queue is checked before the close reason: the mock reports a close
+    /// only once every frame received before it is queued, so a message sent
+    /// just before the close is still returned. A close that leaves the queue
+    /// empty fails now instead of waiting for the message timeout.
     pub async fn next_from_server(&self) -> Result<(u8, AnyMessageOwned), ScenarioError> {
-        tokio::time::timeout(DEFAULT_MSG_TIMEOUT, async {
-            loop {
-                if let Some((t, msg)) = self.client.next_message() {
-                    return (t, msg);
-                }
-                tokio::time::sleep(POLL_INTERVAL).await;
+        let deadline = tokio::time::Instant::now() + DEFAULT_MSG_TIMEOUT;
+        loop {
+            if let Some((t, msg)) = self.client.next_message() {
+                return Ok((t, msg));
             }
-        })
-        .await
-        .map_err(|_| ScenarioError::Failed("timeout waiting for any message from endpoint".into()))
+            if let Some(reason) = self.close_reason().await {
+                return Err(match reason {
+                    CloseReason::Peer => "the connection closed before a message arrived".into(),
+                    CloseReason::Local => {
+                        "the connection was closed by the test client before a message arrived"
+                            .into()
+                    }
+                    CloseReason::Transport(error) => {
+                        format!("the connection failed before a message arrived: {error}").into()
+                    }
+                });
+            }
+            let now = tokio::time::Instant::now();
+            if now >= deadline {
+                return Err("timeout waiting for any message from endpoint".into());
+            }
+            tokio::time::sleep(POLL_INTERVAL.min(deadline.saturating_duration_since(now))).await;
+        }
     }
 
-    /// Whether the endpoint closed this client's connection.
+    /// Why the connection closed, or `None` while it is still open.
     ///
     /// Polls the mock client's close watcher with a zero timeout, so it answers
-    /// without blocking. A connection that failed inside the mock panics here,
-    /// as it does on the next read.
-    pub async fn is_closed(&self) -> bool {
+    /// without blocking. Because the mock reports a close only after queuing
+    /// every frame received before it, a reason returned here means the queue
+    /// is complete. A connection that failed inside the mock panics here, as it
+    /// does on the next read.
+    pub async fn close_reason(&self) -> Option<CloseReason> {
         tokio::time::timeout(Duration::ZERO, self.client.wait_for_close())
             .await
-            .is_ok()
+            .ok()
+    }
+
+    /// Whether the connection has closed, for any reason.
+    pub async fn is_closed(&self) -> bool {
+        self.close_reason().await.is_some()
     }
 
     /// Asserts the endpoint sends no message of `msg_type` within `duration`.

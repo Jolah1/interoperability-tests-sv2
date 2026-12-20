@@ -7,6 +7,7 @@
 //! probe sends the protocol's first client message and classifies what comes
 //! back.
 
+use integration_tests_sv2::mocks::CloseReason;
 use stratum_apps::stratum_core::{
     binary_sv2::Str0255Owned,
     job_declaration_sv2::AllocateMiningJobTokenOwned,
@@ -45,10 +46,13 @@ pub(crate) enum ProbeOutcome {
     /// The endpoint answered the opening request with a message from the
     /// expected protocol family, but not one of the messages that answers it.
     UnexpectedResponse { msg_type: u8, msg: AnyMessageOwned },
-    /// The endpoint closed the connection before a reply could be read.
-    /// The mock's close notification may precede delivery of a frame it
-    /// already received, so this does not show that no reply was sent.
+    /// The endpoint closed the connection before a reply could be read. The
+    /// mock reports a peer close only once every frame received before it is
+    /// queued, so no reply was received before the endpoint closed.
     ConnectionClosed,
+    /// The connection ended for a reason that does not show what the endpoint
+    /// sent: the test client closed it, or it failed in transport.
+    ConnectionUncertain(String),
     /// No message from any protocol family arrived before the probe deadline.
     NoResponse,
 }
@@ -70,7 +74,14 @@ pub(crate) async fn probe_protocol(
     let probe = descriptor(app_type);
     let request = (probe.opening_request)(user_identity)?;
     if client.send(request).await.is_err() {
-        return Ok(ProbeOutcome::ConnectionClosed);
+        return Ok(match client.close_reason().await {
+            Some(CloseReason::Peer) => ProbeOutcome::ConnectionClosed,
+            Some(CloseReason::Local) => ProbeOutcome::ConnectionUncertain(
+                "the test client closed the connection".to_string(),
+            ),
+            Some(CloseReason::Transport(error)) => ProbeOutcome::ConnectionUncertain(error),
+            None => ProbeOutcome::ConnectionUncertain("the connection is closed".to_string()),
+        });
     }
 
     let deadline = tokio::time::Instant::now() + crate::client::DEFAULT_MSG_TIMEOUT;
@@ -94,7 +105,15 @@ pub(crate) async fn probe_protocol(
                 None => continue,
             },
             ReadOutcome::Timeout => return Ok(ProbeOutcome::NoResponse),
-            ReadOutcome::ConnectionClosed => return Ok(ProbeOutcome::ConnectionClosed),
+            ReadOutcome::PeerClosed => return Ok(ProbeOutcome::ConnectionClosed),
+            ReadOutcome::ClientClosed => {
+                return Ok(ProbeOutcome::ConnectionUncertain(
+                    "the test client closed the connection".to_string(),
+                ))
+            }
+            ReadOutcome::TransportFailed(error) => {
+                return Ok(ProbeOutcome::ConnectionUncertain(error))
+            }
         }
     }
 }

@@ -121,7 +121,9 @@ pub async fn unsupported_version_rejected(endpoint: Endpoint) -> ScenarioResult 
 /// alone does not show whether the endpoint serves the protocol, the scenario
 /// sends that protocol's first client message and classifies the answer. A live
 /// endpoint must answer `SetupConnection` with `.Success` or `.Error`, so any
-/// other first framed message fails too (§3.6.1).
+/// other first framed message fails too (§3.6.1), and so does a connection the
+/// endpoint closes before answering `SetupConnection`. A transport failure or
+/// a close from the test client while waiting for that answer is not exercised.
 ///
 /// Covers: C-SC-7
 pub async fn unsupported_protocol_rejected(endpoint: Endpoint) -> ScenarioResult {
@@ -186,9 +188,19 @@ async fn probe_endpoint(endpoint: &Endpoint, probed: AppType) -> ProbeReport {
                 "{label}: no SetupConnection response within {DEFAULT_MSG_TIMEOUT:?}; §3.6.1 requires SetupConnection.Success or SetupConnection.Error"
             ))
         }
-        ReadOutcome::ConnectionClosed => {
+        ReadOutcome::PeerClosed => {
+            return ProbeReport::Fail(format!(
+                "{label}: connection closed before a SetupConnection response; §3.6.1 requires SetupConnection.Success or SetupConnection.Error"
+            ))
+        }
+        ReadOutcome::ClientClosed => {
             return ProbeReport::Inconclusive(format!(
-                "{label}: connection closed before a SetupConnection response"
+                "{label}: connection closed by the test client before a SetupConnection response"
+            ))
+        }
+        ReadOutcome::TransportFailed(error) => {
+            return ProbeReport::Inconclusive(format!(
+                "{label}: connection failed before a SetupConnection response: {error}"
             ))
         }
     };
@@ -230,6 +242,11 @@ async fn probe_endpoint(endpoint: &Endpoint, probed: AppType) -> ProbeReport {
         )),
         Ok(ProbeOutcome::ConnectionClosed) => ProbeReport::Inconclusive(format!(
             "{label} accepted but the connection closed before a reply to {} could be read; whether the endpoint serves {} could not be determined",
+            descriptor.opening_request_name,
+            probed.name()
+        )),
+        Ok(ProbeOutcome::ConnectionUncertain(reason)) => ProbeReport::Inconclusive(format!(
+            "{label} accepted but the connection ended before a reply to {} could be read ({reason}); whether the endpoint serves {} could not be determined",
             descriptor.opening_request_name,
             probed.name()
         )),

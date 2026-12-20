@@ -1,9 +1,10 @@
 //! Regression tests for a compliant `SetupConnection.Error` followed by close.
 //!
 //! §3.6.3 says the server sends `SetupConnection.Error` prior to closing the
-//! connection. The mock can publish that close before its receive task queues
-//! the error frame, so the generic read must keep waiting for the message
-//! instead of reporting the close as the endpoint's answer.
+//! connection. The mock reports a close only once every frame received before
+//! it is queued, and the generic read checks the queue before the close reason,
+//! so an `Error` followed by a close still yields the error frame instead of
+//! being reported as a close without a response.
 
 use integration_tests_sv2::{
     mocks::{MockServer, ServerSetupConnection},

@@ -1,9 +1,10 @@
 //! C-SC-7 against mock endpoints with different protocol deployments.
 
-use std::sync::Arc;
+use std::{io::Write, sync::Arc, time::Duration};
 
 use integration_tests_sv2::{
     mocks::{ConnectionId, MockServer, ServerSetupConnection},
+    test_responder_credentials,
     utils::get_available_address,
 };
 use interoperability_tests_sv2::{
@@ -12,21 +13,27 @@ use interoperability_tests_sv2::{
         common::setup_connection::unsupported_protocol_rejected, ScenarioError, ScenarioResult,
     },
 };
-use stratum_apps::stratum_core::{
-    common_messages_sv2::MESSAGE_TYPE_SETUP_CONNECTION,
-    job_declaration_sv2::{
-        AllocateMiningJobTokenSuccessOwned, DeclareMiningJobSuccessOwned,
-        MESSAGE_TYPE_ALLOCATE_MINING_JOB_TOKEN,
-    },
-    mining_sv2::{
-        OpenMiningChannelErrorOwned, SetCustomMiningJobSuccessOwned,
-        MESSAGE_TYPE_OPEN_EXTENDED_MINING_CHANNEL,
-    },
-    parsers_sv2::{AnyMessageOwned, JobDeclarationOwned, MiningOwned, TemplateDistributionOwned},
-    template_distribution_sv2::{
-        NewTemplateOwned, SetNewPrevHashOwned, MESSAGE_TYPE_COINBASE_OUTPUT_CONSTRAINTS,
+use stratum_apps::{
+    network_helpers::accept_noise_connection,
+    stratum_core::{
+        common_messages_sv2::MESSAGE_TYPE_SETUP_CONNECTION,
+        job_declaration_sv2::{
+            AllocateMiningJobTokenSuccessOwned, DeclareMiningJobSuccessOwned,
+            MESSAGE_TYPE_ALLOCATE_MINING_JOB_TOKEN,
+        },
+        mining_sv2::{
+            OpenMiningChannelErrorOwned, SetCustomMiningJobSuccessOwned,
+            MESSAGE_TYPE_OPEN_EXTENDED_MINING_CHANNEL,
+        },
+        parsers_sv2::{
+            AnyMessageOwned, JobDeclarationOwned, MiningOwned, TemplateDistributionOwned,
+        },
+        template_distribution_sv2::{
+            NewTemplateOwned, SetNewPrevHashOwned, MESSAGE_TYPE_COINBASE_OUTPUT_CONSTRAINTS,
+        },
     },
 };
+use tokio::net::{TcpListener, TcpStream};
 
 use crate::common::endpoint;
 
@@ -52,6 +59,8 @@ enum Reply {
     CloseBeforeProbe,
     /// Close the connection after receiving the probe's opening request.
     CloseAfterProbe,
+    /// Close the connection without answering its `SetupConnection`.
+    CloseBeforeSetup,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -95,6 +104,73 @@ async fn passes_when_endpoint_serves_both_other_protocols() {
         .expect("multi-protocol endpoint passes")
         .expect("pass detail");
     assert_eq!(detail.matches("also served").count(), 2, "{detail}");
+}
+
+#[tokio::test]
+async fn peer_close_without_setup_response_is_a_failure() {
+    match run(vec![], Reply::CloseBeforeSetup).await {
+        Err(ScenarioError::Failed(reason)) => {
+            assert!(reason.contains("protocol=1"), "{reason}");
+            assert!(reason.contains("protocol=2"), "{reason}");
+            assert_eq!(
+                reason
+                    .matches("connection closed before a SetupConnection response")
+                    .count(),
+                2,
+                "{reason}"
+            );
+            assert!(
+                reason.contains("§3.6.1 requires SetupConnection.Success or SetupConnection.Error"),
+                "{reason}"
+            );
+        }
+        other => panic!("expected a failed result, got {other:?}"),
+    }
+}
+
+/// A connection that breaks before a `SetupConnection` response says nothing
+/// about the endpoint, so the probe stays not exercised instead of failing.
+#[tokio::test]
+async fn transport_failure_before_setup_response_is_not_exercised() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let peer = tokio::spawn(async move {
+        let credentials = test_responder_credentials();
+        for _ in 0..2 {
+            let (stream, _) = listener.accept().await.unwrap();
+            let stream = stream.into_std().unwrap();
+            let mut raw = stream.try_clone().unwrap();
+            let (mut reader, writer) =
+                accept_noise_connection(TcpStream::from_std(stream).unwrap(), &credentials)
+                    .await
+                    .unwrap()
+                    .into_split();
+            // Take the client's `SetupConnection`, then break the connection while it waits
+            // for the response.
+            reader.read_frame().await.unwrap();
+            raw.write_all(&[0; 5]).unwrap();
+            drop((reader, writer, raw));
+        }
+    });
+
+    let result = unsupported_protocol_rejected(endpoint(address, AppType::MiningServer)).await;
+    tokio::time::timeout(Duration::from_secs(15), peer)
+        .await
+        .expect("the peer accepted both probe connections")
+        .unwrap();
+
+    match result {
+        Err(ScenarioError::NotExercised(reason)) => {
+            assert_eq!(
+                reason
+                    .matches("connection failed before a SetupConnection response")
+                    .count(),
+                2,
+                "{reason}"
+            );
+        }
+        other => panic!("expected a not-exercised result, got {other:?}"),
+    }
 }
 
 #[tokio::test]
@@ -360,7 +436,11 @@ async fn run(accepted: Vec<AppType>, reply: Reply) -> ScenarioResult {
 
 async fn run_as(app_type: AppType, accepted: Vec<AppType>, reply: Reply) -> ScenarioResult {
     let address = get_available_address();
-    let setup = (!matches!(reply, Reply::SetupSilent | Reply::NonSetupResponse)).then(|| {
+    let setup = (!matches!(
+        reply,
+        Reply::SetupSilent | Reply::NonSetupResponse | Reply::CloseBeforeSetup
+    ))
+    .then(|| {
         ServerSetupConnection::new(
             accepted
                 .iter()
@@ -383,6 +463,10 @@ async fn respond(server: Arc<MockServer>, target: AppType, accepted: Vec<AppType
     for (id, probed) in probe_order(target).into_iter().enumerate() {
         let id = id as ConnectionId;
         server.wait_for_connection(id).await;
+        if reply == Reply::CloseBeforeSetup {
+            server.close(id).await;
+            continue;
+        }
         if reply == Reply::SetupSilent {
             continue;
         }
@@ -415,7 +499,7 @@ async fn respond(server: Arc<MockServer>, target: AppType, accepted: Vec<AppType
             Reply::WrongFamily => server.send(id, wrong_family_reply(probed)).await,
             Reply::Unexpected => server.send(id, unexpected_reply(probed)).await,
             Reply::Silent => {}
-            Reply::SetupSilent | Reply::NonSetupResponse => {
+            Reply::SetupSilent | Reply::NonSetupResponse | Reply::CloseBeforeSetup => {
                 unreachable!("handled before the opening request")
             }
             Reply::CloseAfterProbe => server.close(id).await,
