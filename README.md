@@ -12,11 +12,13 @@ cargo run --bin sv2-compliance -- --config targets.toml
 
 `--config` defaults to `targets.toml` in the current directory. Every `[[site]]` must set `authority_public_key` to the pool authority public key the target publishes (Sv2 spec §4.7); a missing or malformed key fails the run before any endpoint is contacted. Addresses accept either an IP or a hostname followed by a port (e.g. `stratum.ckpool.org:3336`); hostnames are resolved before the run starts, and an unresolvable one is reported as a failed target without stopping the remaining sites.
 
+A target that accepts no TCP connection is reported once as *unreachable* and its scenarios do not run. The server may be down, or the configured address may be wrong, so this is not a scenario failure. The other targets still run, and the command exits non-zero.
+
 If a target's Noise certificate signature does not verify against its configured authority key, that target is reported once as *not tested* and its scenarios do not run. This is a configuration/authentication error, not a scenario failure: the key may have rotated, or the local file may carry the wrong one. The other targets still run, and the command exits non-zero.
 
 `user_identity` accepts either a literal string or a whole-value ${VAR} environment reference, so credentials can come from CI without being added to the file; a reference whose variable is unset or not UTF-8 fails the run before any endpoint is contacted.
 
-Exits `0` when no scenario fails, no target fails authentication, and every target resolves, `1` otherwise; a scenario the endpoint legitimately did not let the client exercise (e.g. a standard-channel scenario against a server that set `REQUIRES_EXTENDED_CHANNELS`) is reported but does not fail the run. See `targets.example.toml` for the config format and `--help` for all options.
+Exits `0` when no scenario fails, no target fails authentication, and every target resolves and is reachable, `1` otherwise; a scenario the endpoint legitimately did not let the client exercise (e.g. a standard-channel scenario against a server that set `REQUIRES_EXTENDED_CHANNELS`) is reported but does not fail the run. See `targets.example.toml` for the config format and `--help` for all options.
 
 Use `--verbose` to also print the underlying resolver message when a hostname fails to resolve.
 
@@ -37,12 +39,12 @@ async fn sv2_compliance() {
     };
     let reports = interoperability_tests_sv2::runner::run_suite(&endpoint)
         .await
-        .expect("the endpoint's certificate verifies against its configured authority key");
+        .expect("the endpoint is reachable and its certificate verifies against its authority key");
     assert!(!reports.iter().any(|r| r.failed()));
 }
 ```
 
-For TOML batches, `interoperability_tests_sv2::config::Config::from_path` parses the file and `resolve_targets().await` returns `Targets`, whose `resolved` and `unresolved` fields separate reachable targets from failed lookups. `Targets::is_empty()` reports a config with no addresses at all. `run_suite` returns `Err(TargetError::Authentication(..))` when the certificate signature does not verify against the endpoint's key, in which case no scenario was run.
+For TOML batches, `interoperability_tests_sv2::config::Config::from_path` parses the file and `resolve_targets().await` returns `Targets`, whose `resolved` and `unresolved` fields separate targets with a known address from failed lookups. `Targets::is_empty()` reports a config with no addresses at all. `run_suite` returns `Err(TargetError::Unreachable(..))` when no TCP connection could be established, and `Err(TargetError::Authentication(..))` when the certificate signature does not verify against the endpoint's key. In both cases no scenario was run.
 
 ## Running the tests
 

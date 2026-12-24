@@ -3,12 +3,16 @@ use std::{
     time::{Duration, Instant},
 };
 
-use interoperability_tests_sv2::{app_type::AppType, runner::run_suite};
+use interoperability_tests_sv2::{
+    app_type::AppType,
+    runner::{run_suite, TargetError},
+};
 
 use crate::common::endpoint;
 
 /// Regression test for https://github.com/stratum-mining/interoperability-tests-sv2/pull/2#issuecomment-5185463970
-/// A dead endpoint must produce fast all-failed reports — no panic, no 60s stall.
+/// A dead endpoint must be reported fast as one target error — no panic, no 60s stall, and no
+/// scenario result.
 #[tokio::test]
 async fn dead_endpoint_fails_fast_without_panicking() {
     // a port nothing listens on
@@ -16,23 +20,19 @@ async fn dead_endpoint_fails_fast_without_panicking() {
     let endpoint = endpoint(addr, AppType::MiningServer);
 
     let start = Instant::now();
-    let reports = tokio::time::timeout(Duration::from_secs(15), run_suite(&endpoint))
+    let error = tokio::time::timeout(Duration::from_secs(15), run_suite(&endpoint))
         .await
         .expect("run_suite stalled on a dead endpoint")
-        .expect("an unreachable endpoint is still reported per scenario");
+        .expect_err("no scenario can run against an unreachable endpoint");
     assert!(
         start.elapsed() < Duration::from_secs(15),
         "dead endpoint took too long to report"
     );
 
-    assert!(!reports.is_empty(), "no scenarios ran");
-    for report in &reports {
-        assert!(
-            report.result.is_err(),
-            "scenario {} must fail against a dead endpoint",
-            report.id
-        );
-    }
+    assert!(
+        matches!(error, TargetError::Unreachable(_)),
+        "unexpected target error: {error}"
+    );
 }
 
 /// An endpoint that accepts TCP but never completes the Noise handshake must

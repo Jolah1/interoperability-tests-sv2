@@ -36,7 +36,7 @@ async fn suite_against_remote_endpoint() {
     };
     let reports = run_suite(&endpoint)
         .await
-        .expect("the remote endpoint's certificate verifies against its configured key");
+        .expect("the remote endpoint is reachable and its certificate verifies against its key");
 
     for report in &reports {
         match &report.result {

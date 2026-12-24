@@ -9,6 +9,10 @@ use crate::{
 /// A target-level failure that prevents the suite from running.
 #[derive(Debug)]
 pub enum TargetError {
+    /// No TCP connection to the endpoint could be established, so no scenario could be exercised.
+    /// The string is the reason reported by preflight. It says nothing about the endpoint's
+    /// compliance: the server may be down, or the configured address may be wrong.
+    Unreachable(String),
     /// The endpoint's Noise certificate signature did not verify against the configured authority
     /// key, so no scenario could be exercised. The string is the complete diagnostic from
     /// preflight. This may mean the pool rotated its key or the local configuration carries the
@@ -19,7 +23,8 @@ pub enum TargetError {
 impl fmt::Display for TargetError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Authentication(message) => f.write_str(message),
+            Self::Unreachable(reason) => write!(f, "target unreachable: {reason}"),
+            Self::Authentication(message) => write!(f, "target not tested: {message}"),
         }
     }
 }
@@ -31,10 +36,10 @@ impl std::error::Error for TargetError {}
 /// Each scenario runs in its own task on a fresh connection: a panic (ours or
 /// `integration_tests_sv2`'s) becomes a failed report instead of killing the run.
 ///
-/// A preflight failure that is not an authority-key mismatch is reported as a failure of every
-/// scenario in the suite, preserving the existing behavior for unreachable and silent endpoints.
-/// An authority-key mismatch returns [`TargetError::Authentication`] instead, because it prevents
-/// the suite from running at all and is not a pool compliance failure.
+/// An endpoint that cannot be reached, or whose certificate does not verify against the configured
+/// authority key, returns a [`TargetError`]: the suite cannot run at all, and neither is a
+/// compliance failure. Any other Noise handshake failure is reported as a failure of every scenario
+/// in the suite.
 pub async fn run_suite(endpoint: &Endpoint) -> Result<Vec<ScenarioReport>, TargetError> {
     let suite = match endpoint.app_type {
         AppType::MiningServer => scenarios::mining_server(),
@@ -43,16 +48,19 @@ pub async fn run_suite(endpoint: &Endpoint) -> Result<Vec<ScenarioReport>, Targe
     };
 
     if let Err(error) = endpoint.preflight().await {
-        if matches!(&error, PreflightError::Authentication(_)) {
-            return Err(TargetError::Authentication(error.to_string()));
-        }
-        return Ok(suite
-            .into_iter()
-            .map(|(id, _)| ScenarioReport {
-                id,
-                result: Err(error.to_string().into()),
-            })
-            .collect());
+        return match error {
+            PreflightError::Unreachable(reason) => Err(TargetError::Unreachable(reason)),
+            PreflightError::Authentication(_) => {
+                Err(TargetError::Authentication(error.to_string()))
+            }
+            PreflightError::Handshake(_) => Ok(suite
+                .into_iter()
+                .map(|(id, _)| ScenarioReport {
+                    id,
+                    result: Err(error.to_string().into()),
+                })
+                .collect()),
+        };
     }
 
     let mut reports = Vec::new();

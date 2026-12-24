@@ -30,7 +30,8 @@ struct RunSummary {
     passed: u32,
     failed: u32,
     not_exercised: u32,
-    target_errors: u32,
+    unreachable: u32,
+    unauthenticated: u32,
 }
 impl RunSummary {
     fn record(&mut self, report: &ScenarioReport) {
@@ -41,12 +42,15 @@ impl RunSummary {
         }
     }
 
-    fn record_target_error(&mut self) {
-        self.target_errors += 1;
+    fn record_target_error(&mut self, error: &TargetError) {
+        match error {
+            TargetError::Unreachable(_) => self.unreachable += 1,
+            TargetError::Authentication(_) => self.unauthenticated += 1,
+        }
     }
 
     fn succeeded(&self, unresolved: usize) -> bool {
-        self.failed == 0 && self.target_errors == 0 && unresolved == 0
+        self.failed == 0 && self.unreachable == 0 && self.unauthenticated == 0 && unresolved == 0
     }
 
     fn summary_line(&self, resolved: usize, unresolved: usize) -> String {
@@ -66,10 +70,13 @@ impl RunSummary {
         if self.not_exercised > 0 {
             notes.push(format!("{} not exercised", self.not_exercised));
         }
-        if self.target_errors > 0 {
+        if self.unreachable > 0 {
+            notes.push(format!("{} target(s) unreachable", self.unreachable));
+        }
+        if self.unauthenticated > 0 {
             notes.push(format!(
                 "{} target(s) failed authentication",
-                self.target_errors
+                self.unauthenticated
             ));
         }
         if unresolved > 0 {
@@ -145,7 +152,7 @@ async fn main() {
         let reports = match run_suite(&target.endpoint).await {
             Ok(reports) => reports,
             Err(error) => {
-                summary.record_target_error();
+                summary.record_target_error(&error);
                 print_target_error(&error);
                 println!();
                 continue;
@@ -211,11 +218,7 @@ fn resolved_note(target: &Target) -> String {
 }
 
 fn print_target_error(error: &TargetError) {
-    println!(
-        "  {} target not tested: {}",
-        "✗".red(),
-        error.to_string().red()
-    );
+    println!("  {} {}", "✗".red(), error.to_string().red());
 }
 
 fn print_report(report: &ScenarioReport) {

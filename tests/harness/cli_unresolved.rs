@@ -77,3 +77,30 @@ mining_server_address = "unreachable-hostname.invalid:3333"
     );
     assert!(!stdout.contains("0/0 scenarios passed"), "stdout: {stdout}");
 }
+
+#[test]
+fn cli_reports_unreachable_target_once_and_exits_nonzero() {
+    let stdout = run_cli(
+        "unreachable.toml",
+        r#"
+[[site]]
+name = "Unreachable"
+authority_public_key = "9auqWEzQDVyd2oe1JVGFLMLHZtCo2FFqZwtKA5gd9xbuEu7PH72"
+mining_server_address = "127.0.0.1:9"
+"#,
+    );
+
+    assert_eq!(
+        stdout.matches("target unreachable: ").count(),
+        1,
+        "stdout: {stdout}"
+    );
+    assert!(
+        stdout.contains("no scenarios ran; 1 target(s) unreachable"),
+        "stdout: {stdout}"
+    );
+    assert!(
+        !stdout.contains("C-SC"),
+        "no scenario result may be attributed to an unreachable target: {stdout}"
+    );
+}
